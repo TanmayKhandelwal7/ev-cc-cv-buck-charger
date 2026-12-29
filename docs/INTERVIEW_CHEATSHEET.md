@@ -5,7 +5,7 @@ Use this 1-page guide to defend every design decision in your Clean Electric int
 ---
 
 ## 1. Elevator Pitch (30 Seconds)
-> *"I simulated a closed-loop 400 V to 72 V (84 V max), 60 A synchronous buck converter in MATLAB for fast-charging a 20S 15 Ah Li-ion EV pack. I derived the small-signal Laplace-domain plant models $G_{id}(s)$ and $G_{vd}(s)$, tuned PI controllers for CC and CV modes, discretized them via the Tustin Z-transform for 50 kHz digital control, and benchmarked SiC MOSFET, Si MOSFET, IGBT, and SCR losses."*
+> *"I simulated a closed-loop 400 V to 72 V (84 V max), 60 A synchronous buck converter in MATLAB for fast-charging a 20S 15 Ah Li-ion EV pack. I sized the $L$ and $C$ passives from ripple targets, implemented a PI-controlled CC-CV charging loop with a 1-RC thermal battery model, verified 50 kHz PWM switching ripple, and benchmarked SiC MOSFET, Si MOSFET, IGBT, and SCR losses."*
 
 ---
 
@@ -27,16 +27,15 @@ Use this 1-page guide to defend every design decision in your Clean Electric int
 
 ---
 
-## 4. Control & OA Math (Laplace + Z-Transform)
+## 4. Closed-Loop CC-CV Control (PI Controller)
 * **Why CC-CV?**
   * **CC (Constant Current, 60 A):** Charges the battery rapidly at max safe current while voltage rises.
   * **CV (Constant Voltage, 84.0 V):** Prevents overcharging/lithium plating once terminal voltage hits $V_{max}$; current tapers down until $I_{bat} \le I_{term}$ ($0.05\text{C} = 3\text{ A}$).
-* **Laplace ($s$-domain) Plant:**
-  * Duty-to-inductor-current $G_{id}(s) = \frac{\hat{i}_L(s)}{\hat{d}(s)}$ has 2 poles (from $L$ and $C$) and 1 zero (from $C$ and load).
-  * PI Controller: $C(s) = K_p + \frac{K_i}{s}$. Adding a zero via $K_i$ eliminates steady-state error; placing the zero well below crossover preserves $>60^\circ$ Phase Margin.
-* **Z-Transform ($z$-domain) Digital Implementation:**
-  * Discretized using **Tustin (Bilinear) Transform**: $s \leftarrow \frac{2}{T_s}\frac{z-1}{z+1}$.
-  * Stability condition in $z$-plane: all closed-loop poles must lie **inside the unit circle** ($|z| < 1$).
+* **How the PI Controller Works:**
+  * Duty cycle command: $D = K_p e + K_i \int e\,dt$ (plus feed-forward $D_{ff}$ in CC mode).
+  * **Proportional ($K_p$):** Reacts immediately to current/voltage error.
+  * **Integral ($K_i$):** Eliminates steady-state error as battery OCV rises from 71 V to 84 V.
+  * **Bumpless Transfer:** When transitioning from CC to CV at 84.0 V, the CV integrator is pre-loaded from the current duty cycle $D$ so there is no current spike.
 
 ---
 

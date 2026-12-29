@@ -1,4 +1,4 @@
-function rip_out = simulate_switching_ripple(params, ctrl, results_dir)
+function rip_out = simulate_switching_ripple(params, results_dir)
 % SIMULATE_SWITCHING_RIPPLE High-resolution 50 kHz PWM switching-level
 % simulation of the synchronous buck converter in steady-state CC mode
 % (60 A into 75 V pack), verifying inductor current ripple and voltage ripple
@@ -18,10 +18,12 @@ R_bat = params.R0;              % High-frequency impedance dominated by R0
 i_L = params.I_cc;
 v_C = V_ocv + params.I_cc * R_bat;
 
-% Discrete Z-domain PI state (Current loop)
-err_prev = 0;
-u_prev   = (v_C + params.I_cc * params.R_L) / params.Vin;
-D = u_prev;
+% Simple PI current controller (sampled once per switching period)
+Kp_i = 0.005;
+Ki_i = 20.0;
+D_ff = (v_C + params.I_cc * params.R_L) / params.Vin;
+int_err = 0.0;
+D = D_ff;
 
 t_vec  = zeros(N, 1);
 iL_vec = zeros(N, 1);
@@ -32,13 +34,11 @@ for k = 1:N
     t = (k - 1) * dt;
     t_in_period = mod(t, Tsw);
 
-    % Sample Z-domain PI controller once per switching period (at t_in_period == 0)
+    % Sample PI controller once per switching period (at t_in_period == 0)
     if mod(k - 1, 200) == 0
         err = params.I_cc - i_L;
-        u = u_prev + ctrl.b0_i * err + ctrl.b1_i * err_prev;
-        D = max(0.05, min(0.90, u));
-        u_prev = D;
-        err_prev = err;
+        int_err = int_err + err * Tsw;
+        D = max(0.05, min(0.90, D_ff + Kp_i * err + Ki_i * int_err));
     end
 
     % PWM gate signal (High-side ON when t_in_period < D * Tsw)
@@ -78,7 +78,7 @@ rip_out.delta_Vo_ana = rip_out.delta_IL_ana / (8 * fsw * params.C) + ...
                        rip_out.delta_IL_ana * params.R_C;
 
 %% Plot Zoomed Switching Waveforms (Last 5 Cycles = 100 us)
-if nargin >= 3 && ~isempty(results_dir)
+if nargin >= 2 && ~isempty(results_dir)
     if ~exist(results_dir, 'dir'), mkdir(results_dir); end
     idx_zoom = (N - 5*200 + 1):N;
     fig = figure('Visible', 'off', 'Position', [100, 100, 950, 600]);

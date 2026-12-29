@@ -1,6 +1,6 @@
 # Closed-Loop CC-CV Synchronous Buck Converter for EV Fast Charging
 
-MATLAB simulation, small-signal control design (Laplace & Tustin Z-domain), 50 kHz switching-ripple verification, and semiconductor switch loss analysis for a **400 V to 72 V (84 V max), 60 A (5 kW class)** EV battery fast charger.
+MATLAB simulation, passive sizing, 50 kHz switching-ripple verification, and semiconductor switch loss analysis for a **400 V to 72 V (84 V max), 60 A (5 kW class)** EV battery fast charger.
 
 ---
 
@@ -26,20 +26,13 @@ MATLAB simulation, small-signal control design (Laplace & Tustin Z-domain), 50 k
 
 ![CC-CV Charging Profile](results/cc_cv_charging_profile.png)
 
-### 2. Laplace ($s$-domain) & Tustin ($z$-domain) Control Design
-* **CC Current Loop ($G_{id}(s)$):** $K_{p,i} = 0.00524$, $K_{i,i} = 21.93$ $\rightarrow$ $f_c = 3386.3\text{ Hz}$, $\text{PM} = 80.5^\circ$
-* **CV Voltage Loop ($G_{vd}(s)$):** $K_{p,v} = 0.01500$, $K_{i,v} = 25.00$ $\rightarrow$ $f_c = 529.3\text{ Hz}$, $\text{PM} = 73.3^\circ$
-* **Z-Domain Discretization (Tustin, $T_s = 20\,\mu\text{s}$):** $b_0 = 0.005455$, $b_1 = -0.005017$
-
-![Bode Control Design](results/bode_control_design.png)
-
-### 3. 50 kHz Switching-Level Ripple Verification
+### 2. 50 kHz Switching-Level Ripple Verification
 * **Inductor Current Ripple ($\Delta I_L$):** 12.93 A simulated (12.42 A analytical)
 * **Output Voltage Ripple ($\Delta V_o$):** 0.233 V simulated (0.497 V analytical worst-case)
 
 ![Switching Ripple Zoom](results/switching_ripple_zoom.png)
 
-### 4. Semiconductor Switch Trade-Off (4.5 kW, 50 kHz)
+### 3. Semiconductor Switch Trade-Off (4.5 kW, 50 kHz)
 
 | Switch Technology | Conduction Loss | Switching Loss | Efficiency | Verdict |
 | :--- | :---: | :---: | :---: | :--- |
@@ -60,7 +53,6 @@ ev-cc-cv-buck-charger/
 ├── src/
 │   ├── converter_params.m          # Electrical, battery & thermal parameters
 │   ├── battery_ocv.m               # 20S Li-ion OCV-SOC lookup curve
-│   ├── design_controller.m         # Laplace plant, PI tuning & Tustin Z-transform
 │   ├── simulate_cc_cv_charging.m   # Full CC-CV charging + thermal simulation
 │   ├── simulate_switching_ripple.m # 50 kHz PWM switching-level verification
 │   └── switch_loss_comparison.m    # SiC vs Si MOSFET vs IGBT vs SCR analysis
